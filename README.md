@@ -12,6 +12,8 @@
 
 ---
 
+https://github.com/user-attachments/assets/868c57e9-8345-4629-b1ec-71be40810d6e
+
 ## ⚡ Overview
 
 [eSim](https://esim.fossee.in/) is an open-source EDA tool developed by FOSSEE at IIT Bombay for schematic design, circuit simulation, and PCB design. It depends on several external engines and suites—notably **Ngspice** (circuit simulation) and **KiCad** (schematic capture and PCB layout), in conjunction with **Python** and **Git**.
