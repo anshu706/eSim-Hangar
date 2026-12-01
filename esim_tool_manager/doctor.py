@@ -73,8 +73,9 @@ class SystemDoctor:
         checks: list[DiagnosticCheck] = []
         try:
             winget_v = check_winget_installed()
+            clean_v = winget_v.lstrip("vV")
             checks.append(
-                DiagnosticCheck("winget Package Manager", "Prerequisites", "PASS", f"v{winget_v}")
+                DiagnosticCheck("winget Package Manager", "Prerequisites", "PASS", f"v{clean_v}")
             )
         except Exception as exc:  # noqa: BLE001
             checks.append(

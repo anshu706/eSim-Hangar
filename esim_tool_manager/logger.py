@@ -104,6 +104,9 @@ def read_logs(tail: int = 50, log_dir: Path | None = None) -> list[dict[str, Any
     except OSError:
         return []
 
+    if tail <= 0:
+        return []
+
     for line in lines[-tail:]:
         line_str = line.strip()
         if not line_str:

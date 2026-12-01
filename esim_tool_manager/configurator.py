@@ -94,10 +94,12 @@ class ToolConfigurator:
         managed_dirs = self.compute_managed_bin_dirs()
 
         added_entries: list[str] = []
+        existing_norm = {str(Path(existing)).lower() for existing in current_path_entries}
         for d in managed_dirs:
             norm_d = str(Path(d))
-            if not any(str(Path(existing)) == norm_d for existing in current_path_entries):
+            if norm_d.lower() not in existing_norm:
                 added_entries.append(norm_d)
+                existing_norm.add(norm_d.lower())
 
         target_esim_cfg = self.get_esim_config_path()
         old_cfg_content = ""

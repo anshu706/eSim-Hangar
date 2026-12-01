@@ -105,6 +105,7 @@ class Downloader:
         # 2. Resumable Download Loop with Retries
         attempts = 0
         last_error: Exception | None = None
+        download_completed = False
 
         while attempts < self.max_retries:
             attempts += 1
@@ -123,38 +124,35 @@ class Downloader:
                     timeout=30,
                     allow_redirects=True,
                 ) as resp:
-                    # Handle range response
                     if resp.status_code == 416:  # Range Not Satisfiable (corrupt or completed)
                         part_path.unlink(missing_ok=True)
                         existing_bytes = 0
                         mode = "wb"
-                        resp = requests.get(
+                        with requests.get(
                             valid_url, stream=True, timeout=30, allow_redirects=True
-                        )
-
-                    if resp.status_code not in (200, 206):
-                        raise DownloadError(
-                            f"HTTP download request failed with status code {resp.status_code}",
-                            fix_suggestion="Check server availability or network connection.",
-                        )
-
-                    # If server ignores Range header and returns 200, restart from byte 0
-                    if resp.status_code == 200 and existing_bytes > 0:
-                        existing_bytes = 0
-                        mode = "wb"
-
-                    total_size = int(resp.headers.get("content-length", 0)) + existing_bytes
-
-                    if HAVE_RICH and show_progress and not progress_callback:
-                        self._stream_with_rich_progress(
-                            resp, part_path, mode, existing_bytes, total_size, target_name
-                        )
+                        ) as full_resp:
+                            self._handle_download_response(
+                                full_resp,
+                                part_path,
+                                mode,
+                                existing_bytes,
+                                target_name,
+                                show_progress,
+                                progress_callback,
+                            )
                     else:
-                        self._stream_to_file(
-                            resp, part_path, mode, existing_bytes, total_size, progress_callback
+                        self._handle_download_response(
+                            resp,
+                            part_path,
+                            mode,
+                            existing_bytes,
+                            target_name,
+                            show_progress,
+                            progress_callback,
                         )
 
                 # Successful download stream completed
+                download_completed = True
                 break
 
             except (requests.RequestException, DownloadError, OSError) as exc:
@@ -164,7 +162,7 @@ class Downloader:
                 sleep_sec = self.backoff_factor**attempts
                 time.sleep(sleep_sec)
 
-        if not part_path.is_file():
+        if not download_completed or not part_path.is_file():
             raise DownloadError(
                 f"Failed to download '{target_name}' after {self.max_retries} attempts: {last_error}",
                 fix_suggestion="Check internet connection and retry, or place pre-downloaded installer in cache.",
