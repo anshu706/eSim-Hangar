@@ -1,6 +1,7 @@
 """Unit tests for tool installer."""
 
 import subprocess
+import zipfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -8,7 +9,7 @@ import pytest
 
 from esim_tool_manager.config import ConfigManager
 from esim_tool_manager.detector import ToolStatus
-from esim_tool_manager.errors import DependencyError
+from esim_tool_manager.errors import DependencyError, EsimToolManagerError
 from esim_tool_manager.installer import ToolInstaller
 from esim_tool_manager.registry import ToolRegistry
 
@@ -146,3 +147,39 @@ def test_installer_unmet_dependencies_raises_error(
         pytest.raises(DependencyError, match="prerequisites are unmet"),
     ):
         installer.install_tool("kicad")
+
+
+def test_installer_extract_zip_and_bad_zip(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager, tmp_path: Path
+) -> None:
+    installer = ToolInstaller(registry=mock_registry, config_mgr=mock_config_mgr)
+    zip_path = tmp_path / "sample.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("bin/tool.txt", "ok")
+
+    out_dir = tmp_path / "extracted"
+    installer.extract_archive(zip_path, out_dir)
+    assert (out_dir / "bin" / "tool.txt").read_text(encoding="utf-8") == "ok"
+
+    bad_zip = tmp_path / "corrupt.zip"
+    bad_zip.write_bytes(b"not a zip")
+    with pytest.raises(EsimToolManagerError, match="Corrupted zip"):
+        installer.extract_archive(bad_zip, out_dir)
+
+
+def test_installer_extract_7z_uses_tar(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager, tmp_path: Path
+) -> None:
+    installer = ToolInstaller(registry=mock_registry, config_mgr=mock_config_mgr)
+    archive = tmp_path / "ngspice.7z"
+    archive.write_bytes(b"7z-data")
+    fake_proc = subprocess.CompletedProcess(args=["tar"], returncode=0, stdout="", stderr="")
+
+    with (
+        patch("shutil.which", return_value="tar.exe"),
+        patch("esim_tool_manager.installer.run_command_safe", return_value=fake_proc) as mock_run,
+    ):
+        res = installer.extract_archive(archive, tmp_path / "out_7z")
+        assert res.is_dir()
+        mock_run.assert_called_once()
+        assert "tar.exe" in mock_run.call_args[0][0]

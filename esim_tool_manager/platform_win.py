@@ -28,7 +28,7 @@ def is_admin() -> bool:
 
 def get_winget_path() -> str | None:
     """Find the path to the winget executable."""
-    return shutil.which("winget.exe") or shutil.which("winget")
+    return shutil.which("winget") or shutil.which("winget.exe")
 
 
 def check_winget_installed() -> str:

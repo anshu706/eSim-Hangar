@@ -19,8 +19,8 @@ git --version
 
 Clone the repository and install dependencies in editable mode:
 ```powershell
-git clone https://github.com/YourUsername/esim-tool-manager.git
-cd esim-tool-manager
+git clone https://github.com/anshu706/eSim-Hangar.git
+cd eSim-Hangar
 python -m pip install -e .
 ```
 

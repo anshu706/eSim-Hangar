@@ -95,3 +95,23 @@ def test_updater_rollback_success(
     rec = updater.state_mgr.get_record("ngspice")
     assert rec is not None
     assert rec.version == "42.0"
+
+
+def test_updater_update_all_and_auto_rollback(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
+) -> None:
+    updater = ToolUpdater(registry=mock_registry, config_mgr=mock_config_mgr)
+    outdated = ToolStatus("git", "Git", "OUTDATED", "2.40.0", "2.30.0", "2.56.1", "C:/git.exe")
+
+    with (
+        patch.object(updater.detector, "detect_tool", return_value=outdated),
+        patch.object(updater.installer, "install_tool", return_value=(True, "Installed")),
+    ):
+        ok, msg = updater.update_tool("git")
+        assert ok is True
+        assert "Updated Git to version 2.56.1" in msg
+
+    with patch.object(updater, "update_tool", return_value=(True, "ok")):
+        all_res = updater.update_all(dry_run=True)
+        assert len(all_res) == 4
+        assert all(v[0] for v in all_res.values())

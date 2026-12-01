@@ -40,6 +40,7 @@ jobs:
       - name: Static Type Checking - Mypy
         run: |
           python -m mypy esim_tool_manager
+          python -m mypy tests
 
       - name: Unit, Integration & Security Tests with Coverage
         run: |

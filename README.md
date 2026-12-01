@@ -120,8 +120,8 @@ Before running the tool, ensure your Windows machine has:
 
 ### 1. Clone the Repository
 ```powershell
-git clone https://github.com/Eyantra698Sumanto/esim-tool-manager.git
-cd esim-tool-manager
+git clone https://github.com/anshu706/eSim-Hangar.git
+cd eSim-Hangar
 ```
 
 ### 2. Install Python Dependencies
