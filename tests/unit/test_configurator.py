@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
+from esim_tool_manager.config import ConfigManager
 from esim_tool_manager.configurator import ToolConfigurator
 from esim_tool_manager.detector import ToolStatus
 from esim_tool_manager.errors import ConfigError
@@ -12,7 +13,7 @@ from esim_tool_manager.registry import ToolRegistry
 
 
 def test_configurator_generate_config_and_preview(
-    mock_registry: ToolRegistry, mock_config_mgr, tmp_path: Path
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager, tmp_path: Path
 ) -> None:
     configurator = ToolConfigurator(registry=mock_registry, config_mgr=mock_config_mgr)
     fake_py = tmp_path / "python.exe"
@@ -49,7 +50,7 @@ def test_configurator_generate_config_and_preview(
 
 
 def test_configurator_apply_and_revert(
-    mock_registry: ToolRegistry, mock_config_mgr, tmp_path: Path
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager, tmp_path: Path
 ) -> None:
     configurator = ToolConfigurator(registry=mock_registry, config_mgr=mock_config_mgr)
     esim_cfg_file = tmp_path / "esim_config.ini"
@@ -82,8 +83,31 @@ def test_configurator_apply_and_revert(
 
 
 def test_configurator_revert_without_record_raises_error(
-    mock_registry: ToolRegistry, mock_config_mgr
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
 ) -> None:
     configurator = ToolConfigurator(registry=mock_registry, config_mgr=mock_config_mgr)
     with pytest.raises(ConfigError, match="No configuration change record found"):
         configurator.apply_revert()
+
+
+def test_configurator_case_insensitive_path_dedup(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager, tmp_path: Path
+) -> None:
+    configurator = ToolConfigurator(registry=mock_registry, config_mgr=mock_config_mgr)
+    bin_dir = tmp_path / "Spice64" / "bin"
+    bin_dir.mkdir(parents=True)
+    fake_ng = bin_dir / "ngspice.exe"
+    fake_ng.touch()
+
+    mock_statuses = {
+        "ngspice": ToolStatus("ngspice", "Ngspice", "OK", "43.0", "34.0", "43.0", str(fake_ng)),
+    }
+    with (
+        patch.object(configurator.detector, "detect_all", return_value=mock_statuses),
+        patch(
+            "esim_tool_manager.configurator.get_user_path",
+            return_value=[str(bin_dir).lower()],
+        ),
+    ):
+        preview = configurator.preview_configure()
+        assert preview["added_path_entries"] == []

@@ -73,7 +73,7 @@ flowchart TD
 - **`downloader.py`**: Implements chunked HTTP streaming with `Range` header support for resumable downloads, exponential backoff retries, disk caching in `%LOCALAPPDATA%\esim-tool-manager\cache`, and mandatory SHA256 integrity checks.
 - **`installer.py`**: Coordinates installation via Microsoft Windows Package Manager (`winget`) or direct verified downloads extracted via native Windows `tar.exe` (bsdtar).
 - **`updater.py`**: Compares installed states against upstream versions, safeguards pinned versions, creates immutable rollback state snapshots, and executes atomic version reversions.
-- **`configurator.py`**: Manages environment configuration. Writes to the current user's Windows Registry (`HKCU\Environment`) without administrative escalation, computes unified diffs for `eSim.ini`, and supports 1-click full restoration (`configure --revert`).
+- **`configurator.py`**: Manages environment configuration. Writes to the current user's Windows Registry (`HKCU\Environment`) without administrative escalation, computes unified diffs for `esim_config.ini`, and supports 1-click full restoration (`configure --revert`).
 - **`doctor.py`**: Diagnoses the entire host environment across 6 categories (binaries, PATH, config, network, write permissions, log rotation).
 - **`report.py`**: Exports self-contained Markdown system audits for academic and industrial verification.
 - **`logger.py`**: Rotates 1 MB logs (5 backups) with automated redaction of sensitive credentials, keys, and tokens.
@@ -117,19 +117,18 @@ All operating system interactions (Windows registry APIs via `winreg`, Windows P
 
 ```
 %LOCALAPPDATA%\esim-tool-manager\
-├── config.json         # User settings (esim_path, preferred_sources, timeout)
-├── esim-tools.log      # Rotating audit log (JSON-lines, 1MB limit, 5 backups)
-├── esim-tools.log.1    # Rotated archive log
+├── config.json         # User settings (esim_path, offline_mode, auto_rollback)
 ├── cache\              # Persistent installer archives (.7z, .exe, .msi)
 │   └── ngspice-43_64.7z
-├── state\              # Machine-readable installation metadata
+├── logs\               # Rotating audit logs (JSON-lines, 1MB limit, 5 backups)
+│   ├── actions.log
+│   └── actions.log.1
+├── state\              # Machine-readable installation & config rollback metadata
 │   ├── ngspice.json    # Installed version, paths, rollback metadata
-│   └── kicad.json
-├── tools\              # Direct application runtime installations
-│   └── Spice64\
-└── records\            # Rollback snapshots for PATH and INI diffs
-    ├── path_record.json
-    └── esim_ini_backup.json
+│   ├── kicad.json
+│   └── config_record.json
+└── tools\              # Direct application runtime installations
+    └── Spice64\
 ```
 
 ### Resilient Download Mechanics:

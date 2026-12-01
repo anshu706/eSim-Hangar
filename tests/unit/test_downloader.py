@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 from esim_tool_manager.downloader import (
     Downloader,
@@ -108,3 +109,69 @@ def test_downloader_cache_list_and_clear(tmp_path: Path) -> None:
     deleted_count = downloader.clear_cache()
     assert deleted_count == 3
     assert len(downloader.list_cached_files()) == 0
+
+
+def test_downloader_http_416_retries_cleanly(tmp_path: Path) -> None:
+    downloader = Downloader(cache_dir=tmp_path)
+    part_file = tmp_path / "tool.zip.part"
+    part_file.write_bytes(b"stale partial data")
+    content = b"Full fresh payload"
+    expected_hash = hashlib.sha256(content).hexdigest().lower()
+
+    resp_416 = MagicMock()
+    resp_416.status_code = 416
+    resp_416.__enter__.return_value = resp_416
+
+    resp_200 = MagicMock()
+    resp_200.status_code = 200
+    resp_200.headers = {"content-length": str(len(content))}
+    resp_200.iter_content = MagicMock(return_value=[content])
+    resp_200.__enter__.return_value = resp_200
+
+    with patch("requests.get", side_effect=[resp_416, resp_200]) as mock_get:
+        result = downloader.download(
+            url="https://downloads.sourceforge.net/project/ngspice/tool.zip",
+            expected_sha256=expected_hash,
+            filename="tool.zip",
+            show_progress=False,
+        )
+        assert result.read_bytes() == content
+        assert mock_get.call_count == 2
+        resp_200.__exit__.assert_called_once()
+
+
+def test_downloader_mid_download_failure_after_partial_bytes(tmp_path: Path) -> None:
+    downloader = Downloader(cache_dir=tmp_path, max_retries=2, backoff_factor=0.01)
+    expected_hash = hashlib.sha256(b"full payload").hexdigest().lower()
+
+    def interrupted_stream(chunk_size: int = 1024) -> list[bytes]:
+        raise requests.ConnectionError("Stream interrupted mid-transfer")
+
+    # Attempt 1 writes partial bytes via iter_content generator before raising
+    def partial_then_drop(chunk_size: int = 1024):  # type: ignore[no-untyped-def]
+        yield b"part"
+        raise requests.ConnectionError("Dropped mid-chunk")
+
+    resp_partial = MagicMock()
+    resp_partial.status_code = 200
+    resp_partial.headers = {"content-length": "12"}
+    resp_partial.iter_content = partial_then_drop
+    resp_partial.__enter__.return_value = resp_partial
+
+    resp_fail = MagicMock()
+    resp_fail.status_code = 200
+    resp_fail.headers = {"content-length": "8"}
+    resp_fail.iter_content = interrupted_stream
+    resp_fail.__enter__.return_value = resp_fail
+
+    with (
+        patch("requests.get", side_effect=[resp_partial, resp_fail]),
+        pytest.raises(DownloadError, match="Failed to download"),
+    ):
+        downloader.download(
+            url="https://downloads.sourceforge.net/project/ngspice/partial.zip",
+            expected_sha256=expected_hash,
+            filename="partial.zip",
+            show_progress=False,
+        )
+    assert not (tmp_path / "partial.zip").exists()

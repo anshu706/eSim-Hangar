@@ -2,11 +2,12 @@
 
 from unittest.mock import MagicMock, patch
 
+from esim_tool_manager.config import ConfigManager
 from esim_tool_manager.doctor import SystemDoctor
 from esim_tool_manager.registry import ToolRegistry
 
 
-def test_doctor_checks(mock_registry: ToolRegistry, mock_config_mgr) -> None:
+def test_doctor_checks(mock_registry: ToolRegistry, mock_config_mgr: ConfigManager) -> None:
     doctor = SystemDoctor(registry=mock_registry, config_mgr=mock_config_mgr)
 
     with (
@@ -26,7 +27,7 @@ def test_doctor_checks(mock_registry: ToolRegistry, mock_config_mgr) -> None:
 
 
 def test_doctor_detects_write_permission_failure(
-    mock_registry: ToolRegistry, mock_config_mgr
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
 ) -> None:
     doctor = SystemDoctor(registry=mock_registry, config_mgr=mock_config_mgr)
     with patch("pathlib.Path.mkdir", side_effect=PermissionError("Mock Permission Denied")):

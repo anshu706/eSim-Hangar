@@ -12,6 +12,8 @@ def test_cli_configure_dry_run(capsys: pytest.CaptureFixture[str]) -> None:
     assert code == 0
     captured = capsys.readouterr()
     assert "[DRY RUN]" in captured.out or "Target eSim configuration" in captured.out
+    assert "[eSim]" in captured.out
+    assert "[Tools]" in captured.out
 
 
 def test_cli_configure_yes_flag(capsys: pytest.CaptureFixture[str]) -> None:

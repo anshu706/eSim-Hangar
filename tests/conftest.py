@@ -11,6 +11,15 @@ from esim_tool_manager.config import ConfigManager
 from esim_tool_manager.registry import ToolRegistry
 
 
+@pytest.fixture(autouse=True)
+def isolate_localappdata(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Isolate LOCALAPPDATA per test so unit/CLI tests never mutate real user data or cache."""
+    appdata = tmp_path / "localappdata"
+    appdata.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("LOCALAPPDATA", str(appdata))
+    return appdata
+
+
 @pytest.fixture
 def temp_dir() -> Generator[Path, None, None]:
     """Provide a temporary directory cleaned up after test execution."""

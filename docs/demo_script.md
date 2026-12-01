@@ -10,7 +10,7 @@ Run the initialization routine:
 esim-tool-manager init
 ```
 **Expected Outcome**:
-- Creates `%LOCALAPPDATA%\esim-tool-manager` with subdirectories (`cache`, `state`, `records`, `tools`).
+- Creates `%LOCALAPPDATA%\esim-tool-manager` with subdirectories (`cache`, `logs`, `state`, `tools`).
 - Verifies system prerequisites (`winget` and `git`).
 - Returns exit code `0`.
 
@@ -58,8 +58,8 @@ esim-tool-manager configure --yes
 ```
 **Expected Outcome**:
 - Shows diff of new PATH entries to be appended to `HKCU\Environment`.
-- Generates/updates `eSim.ini` with verified binary paths.
-- Records rollback snapshot in `records/path_record.json`.
+- Generates/updates `esim_config.ini` with verified binary paths.
+- Records rollback snapshot in `state/config_record.json`.
 
 ---
 
@@ -94,7 +94,7 @@ esim-tool-manager configure --revert --yes
 ```
 **Expected Outcome**:
 - Removes previously added PATH entries from HKCU.
-- Reverts `eSim.ini` to its prior state.
+- Reverts `esim_config.ini` to its prior state.
 
 ---
 

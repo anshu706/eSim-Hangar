@@ -25,12 +25,16 @@ $SpecArgs = @(
     "-m", "PyInstaller",
     "--onefile",
     "--name", "esim-tool-manager",
-    "--add-data", "esim_tool_manager\tools.yaml;esim_tool_manager",
+    "--add-data", "tools.yaml;esim_tool_manager",
     "--clean",
     "esim_tool_manager\__main__.py"
 )
 
 python @SpecArgs
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "PyInstaller compilation failed with exit code $LASTEXITCODE."
+    exit $LASTEXITCODE
+}
 
 # 3. Verify Output
 $ExePath = Join-Path $DistDir "esim-tool-manager.exe"

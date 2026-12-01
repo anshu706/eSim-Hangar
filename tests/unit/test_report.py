@@ -3,12 +3,13 @@
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from esim_tool_manager.config import ConfigManager
 from esim_tool_manager.registry import ToolRegistry
 from esim_tool_manager.report import ReportGenerator
 
 
 def test_report_generator_markdown_content(
-    mock_registry: ToolRegistry, mock_config_mgr, tmp_path: Path
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager, tmp_path: Path
 ) -> None:
     report_gen = ReportGenerator(registry=mock_registry, config_mgr=mock_config_mgr)
     with patch("requests.head", return_value=MagicMock(status_code=200)):

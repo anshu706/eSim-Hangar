@@ -182,6 +182,39 @@ class Downloader:
         part_path.rename(target_path)
         return target_path
 
+    def _handle_download_response(
+        self,
+        resp: requests.Response,
+        part_path: Path,
+        mode: str,
+        existing_bytes: int,
+        target_name: str,
+        show_progress: bool,
+        progress_callback: Callable[[int, int], None] | None,
+    ) -> None:
+        """Validate HTTP status, reset offsets if needed, and stream payload to disk."""
+        if resp.status_code not in (200, 206):
+            raise DownloadError(
+                f"HTTP download request failed with status code {resp.status_code}",
+                fix_suggestion="Check server availability or network connection.",
+            )
+
+        # If server ignores Range header and returns 200, restart from byte 0
+        if resp.status_code == 200 and existing_bytes > 0:
+            existing_bytes = 0
+            mode = "wb"
+
+        total_size = int(resp.headers.get("content-length", 0)) + existing_bytes
+
+        if HAVE_RICH and show_progress and not progress_callback:
+            self._stream_with_rich_progress(
+                resp, part_path, mode, existing_bytes, total_size, target_name
+            )
+        else:
+            self._stream_to_file(
+                resp, part_path, mode, existing_bytes, total_size, progress_callback
+            )
+
     def _stream_to_file(
         self,
         resp: requests.Response,

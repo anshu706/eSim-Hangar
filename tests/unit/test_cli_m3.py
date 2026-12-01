@@ -52,3 +52,13 @@ def test_cli_rollback_no_record(capsys: pytest.CaptureFixture[str]) -> None:
     assert code == 1
     captured = capsys.readouterr()
     assert "No previous" in captured.out or "No previous" in captured.err
+
+
+def test_cli_rollback_yes_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    with patch(
+        "esim_tool_manager.updater.ToolUpdater.rollback_tool",
+        return_value=(True, "Successfully rolled back Ngspice to version 42.0."),
+    ):
+        code = main(["rollback", "ngspice", "--yes"])
+        assert code == 0
+        assert "rolled back" in capsys.readouterr().out.lower()

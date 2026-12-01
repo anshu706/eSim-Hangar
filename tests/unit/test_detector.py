@@ -3,11 +3,12 @@
 from pathlib import Path
 from unittest.mock import patch
 
+from esim_tool_manager.config import ConfigManager
 from esim_tool_manager.detector import ToolDetector
 from esim_tool_manager.registry import ToolRegistry
 
 
-def test_detect_tool_missing(mock_registry: ToolRegistry, mock_config_mgr) -> None:
+def test_detect_tool_missing(mock_registry: ToolRegistry, mock_config_mgr: ConfigManager) -> None:
     detector = ToolDetector(registry=mock_registry, config=mock_config_mgr)
     with patch.object(detector, "find_tool_binary", return_value=None):
         spec = mock_registry.get_tool("ngspice")
@@ -17,7 +18,9 @@ def test_detect_tool_missing(mock_registry: ToolRegistry, mock_config_mgr) -> No
         assert "esim-tool-manager install" in (status.fix_suggestion or "")
 
 
-def test_detect_tool_ok(mock_registry: ToolRegistry, mock_config_mgr, tmp_path: Path) -> None:
+def test_detect_tool_ok(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager, tmp_path: Path
+) -> None:
     detector = ToolDetector(registry=mock_registry, config=mock_config_mgr)
     fake_bin = tmp_path / "ngspice.exe"
     fake_bin.touch()
@@ -33,7 +36,9 @@ def test_detect_tool_ok(mock_registry: ToolRegistry, mock_config_mgr, tmp_path: 
         assert status.binary_path == str(fake_bin.resolve())
 
 
-def test_detect_tool_outdated(mock_registry: ToolRegistry, mock_config_mgr, tmp_path: Path) -> None:
+def test_detect_tool_outdated(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager, tmp_path: Path
+) -> None:
     detector = ToolDetector(registry=mock_registry, config=mock_config_mgr)
     fake_bin = tmp_path / "ngspice.exe"
     fake_bin.touch()
@@ -51,7 +56,7 @@ def test_detect_tool_outdated(mock_registry: ToolRegistry, mock_config_mgr, tmp_
 
 
 def test_detect_tool_incompatible(
-    mock_registry: ToolRegistry, mock_config_mgr, tmp_path: Path
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager, tmp_path: Path
 ) -> None:
     detector = ToolDetector(registry=mock_registry, config=mock_config_mgr)
     fake_bin = tmp_path / "ngspice.exe"

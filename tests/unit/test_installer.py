@@ -6,13 +6,16 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from esim_tool_manager.config import ConfigManager
 from esim_tool_manager.detector import ToolStatus
 from esim_tool_manager.errors import DependencyError
 from esim_tool_manager.installer import ToolInstaller
 from esim_tool_manager.registry import ToolRegistry
 
 
-def test_installer_idempotent_when_already_ok(mock_registry: ToolRegistry, mock_config_mgr) -> None:
+def test_installer_idempotent_when_already_ok(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
+) -> None:
     installer = ToolInstaller(registry=mock_registry, config_mgr=mock_config_mgr)
 
     mock_ok_status = ToolStatus(
@@ -30,7 +33,7 @@ def test_installer_idempotent_when_already_ok(mock_registry: ToolRegistry, mock_
         assert "already installed and up to date" in msg
 
 
-def test_installer_dry_run(mock_registry: ToolRegistry, mock_config_mgr) -> None:
+def test_installer_dry_run(mock_registry: ToolRegistry, mock_config_mgr: ConfigManager) -> None:
     installer = ToolInstaller(registry=mock_registry, config_mgr=mock_config_mgr)
     mock_missing = ToolStatus(
         name="ngspice",
@@ -47,7 +50,9 @@ def test_installer_dry_run(mock_registry: ToolRegistry, mock_config_mgr) -> None
         assert "[DRY RUN]" in msg
 
 
-def test_installer_winget_execution(mock_registry: ToolRegistry, mock_config_mgr) -> None:
+def test_installer_winget_execution(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
+) -> None:
     installer = ToolInstaller(registry=mock_registry, config_mgr=mock_config_mgr)
 
     initial_missing = ToolStatus(
@@ -87,7 +92,7 @@ def test_installer_winget_execution(mock_registry: ToolRegistry, mock_config_mgr
 
 
 def test_installer_direct_download(
-    mock_registry: ToolRegistry, mock_config_mgr, tmp_path: Path
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager, tmp_path: Path
 ) -> None:
     installer = ToolInstaller(registry=mock_registry, config_mgr=mock_config_mgr)
 
@@ -128,7 +133,7 @@ def test_installer_direct_download(
 
 
 def test_installer_unmet_dependencies_raises_error(
-    mock_registry: ToolRegistry, mock_config_mgr
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
 ) -> None:
     installer = ToolInstaller(registry=mock_registry, config_mgr=mock_config_mgr)
     # kicad depends on python

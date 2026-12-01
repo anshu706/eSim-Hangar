@@ -28,6 +28,7 @@ def test_cli_cache_list_and_clear(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_cli_logs(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["init"]) == 0
     code = main(["logs", "--tail", "5"])
     assert code == 0
     captured = capsys.readouterr()
@@ -41,3 +42,18 @@ def test_cli_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         assert code == 0
         assert rep_file.is_file()
         assert "eSim" in rep_file.read_text(encoding="utf-8")
+
+
+def test_cli_report_out_alias(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    rep_file = tmp_path / "alias_report.md"
+    with patch("requests.head", return_value=MagicMock(status_code=200)):
+        code = main(["report", "--out", str(rep_file)])
+        assert code == 0
+        assert rep_file.is_file()
+
+
+def test_cli_logs_tail_zero_returns_empty(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["init"]) == 0
+    assert main(["logs", "--tail", "0"]) == 0
+    out = capsys.readouterr().out
+    assert "No action log entries found" in out

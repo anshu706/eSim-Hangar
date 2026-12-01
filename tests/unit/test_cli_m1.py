@@ -76,3 +76,27 @@ def test_cli_config_set_and_get(
     assert code_get == 0
     captured = capsys.readouterr()
     assert str(tmp_path / "MyEsim") in captured.out
+
+
+def test_cli_init_winget_single_v_prefix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    with (
+        patch("esim_tool_manager.cli.check_winget_installed", return_value="v1.29.380"),
+        patch("esim_tool_manager.cli.check_git_installed", return_value="git version 2.52.0"),
+    ):
+        assert main(["init"]) == 0
+        out = capsys.readouterr().out
+        assert "v1.29.380" in out
+        assert "vv1.29.380" not in out
+
+
+def test_cli_config_no_subcommand_shows_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    assert main(["init"]) == 0
+    assert main(["config"]) == 0
+    out = capsys.readouterr().out
+    assert "esim_path:" in out

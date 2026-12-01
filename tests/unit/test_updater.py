@@ -4,13 +4,16 @@ from unittest.mock import patch
 
 import pytest
 
+from esim_tool_manager.config import ConfigManager
 from esim_tool_manager.detector import ToolStatus
 from esim_tool_manager.errors import RollbackError, ToolNotFoundError
 from esim_tool_manager.registry import ToolRegistry
 from esim_tool_manager.updater import ToolUpdater
 
 
-def test_updater_check_updates_offline(mock_registry: ToolRegistry, mock_config_mgr) -> None:
+def test_updater_check_updates_offline(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
+) -> None:
     updater = ToolUpdater(registry=mock_registry, config_mgr=mock_config_mgr)
 
     mock_statuses = {
@@ -31,7 +34,9 @@ def test_updater_check_updates_offline(mock_registry: ToolRegistry, mock_config_
         assert res["ngspice"]["status"] == "MISSING"
 
 
-def test_updater_update_already_up_to_date(mock_registry: ToolRegistry, mock_config_mgr) -> None:
+def test_updater_update_already_up_to_date(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
+) -> None:
     updater = ToolUpdater(registry=mock_registry, config_mgr=mock_config_mgr)
     mock_status = ToolStatus("python", "Python", "OK", "3.11.9", "3.10.0", "3.11.9", "C:/py.exe")
 
@@ -41,7 +46,9 @@ def test_updater_update_already_up_to_date(mock_registry: ToolRegistry, mock_con
         assert "already at the latest" in msg
 
 
-def test_updater_update_dry_run(mock_registry: ToolRegistry, mock_config_mgr) -> None:
+def test_updater_update_dry_run(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
+) -> None:
     updater = ToolUpdater(registry=mock_registry, config_mgr=mock_config_mgr)
     mock_status = ToolStatus("git", "Git", "OUTDATED", "2.35.0", "2.30.0", "2.56.1", "C:/git.exe")
 
@@ -52,7 +59,7 @@ def test_updater_update_dry_run(mock_registry: ToolRegistry, mock_config_mgr) ->
 
 
 def test_updater_update_missing_tool_raises_error(
-    mock_registry: ToolRegistry, mock_config_mgr
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
 ) -> None:
     updater = ToolUpdater(registry=mock_registry, config_mgr=mock_config_mgr)
     mock_status = ToolStatus("ngspice", "Ngspice", "MISSING", None, "34.0", "43.0", None, "Install")
@@ -64,13 +71,17 @@ def test_updater_update_missing_tool_raises_error(
         updater.update_tool("ngspice")
 
 
-def test_updater_rollback_no_previous_record(mock_registry: ToolRegistry, mock_config_mgr) -> None:
+def test_updater_rollback_no_previous_record(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
+) -> None:
     updater = ToolUpdater(registry=mock_registry, config_mgr=mock_config_mgr)
     with pytest.raises(RollbackError, match="No previous installation record"):
         updater.rollback_tool("ngspice")
 
 
-def test_updater_rollback_success(mock_registry: ToolRegistry, mock_config_mgr) -> None:
+def test_updater_rollback_success(
+    mock_registry: ToolRegistry, mock_config_mgr: ConfigManager
+) -> None:
     updater = ToolUpdater(registry=mock_registry, config_mgr=mock_config_mgr)
     # Save a record that has a previous version
     updater.state_mgr.save_record("ngspice", "42.0", "direct_download", "C:/Spice64")

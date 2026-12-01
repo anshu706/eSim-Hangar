@@ -43,8 +43,8 @@ This initializes `%LOCALAPPDATA%\esim-tool-manager`, sets default configurations
 | `update check` | `esim-tool-manager update check` | Queries package sources and reports available upstream updates. | 0: Success |
 | `update` | `esim-tool-manager update <tool \| all> [--yes] [--dry-run]` | Safely upgrades tool while creating an immutable rollback snapshot. | 0: Success, 1: Error, 3: Cancelled |
 | `rollback` | `esim-tool-manager rollback <tool> [--yes] [--dry-run]` | Restores the tool to its previously recorded version state. | 0: Success, 1: Error |
-| `configure` | `esim-tool-manager configure [--yes] [--dry-run]` | Updates HKCU user PATH registry and writes `eSim.ini` with unified diff display. | 0: Success, 1: Error, 3: Cancelled |
-| `configure --revert` | `esim-tool-manager configure --revert [--yes] [--dry-run]` | Restores user PATH and eSim INI settings using snapshot records. | 0: Success, 1: Error |
+| `configure` | `esim-tool-manager configure [--yes] [--dry-run]` | Updates HKCU user PATH registry and writes `esim_config.ini` with unified diff display. | 0: Success, 1: Error, 3: Cancelled |
+| `configure --revert` | `esim-tool-manager configure --revert [--yes] [--dry-run]` | Restores user PATH and `esim_config.ini` settings using snapshot records. | 0: Success, 1: Error |
 | `doctor` | `esim-tool-manager doctor` | Runs 6-category system health checks and provides actionable remedies. | 0: Success, 1: Issues found |
 | `cache list` | `esim-tool-manager cache list` | Displays cached offline installers and their byte sizes. | 0: Success |
 | `cache clear` | `esim-tool-manager cache clear [--yes]` | Safely removes downloaded installer packages to reclaim disk space. | 0: Success |

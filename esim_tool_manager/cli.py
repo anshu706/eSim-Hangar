@@ -7,6 +7,7 @@ from pathlib import Path
 
 try:
     from rich.console import Console
+    from rich.markup import escape as rich_escape
     from rich.panel import Panel
     from rich.table import Table
 
@@ -15,6 +16,7 @@ try:
 except ImportError:
     HAVE_RICH = False
     console = None  # type: ignore
+    rich_escape = None  # type: ignore
 
 from esim_tool_manager import __version__
 from esim_tool_manager.config import ConfigManager
@@ -36,10 +38,17 @@ from esim_tool_manager.report import ReportGenerator
 from esim_tool_manager.updater import ToolUpdater
 
 
+def _escape_markup(text: str) -> str:
+    """Escape Rich markup brackets in dynamic text when Rich is active."""
+    if HAVE_RICH:
+        return rich_escape(text)
+    return text
+
+
 def print_info(message: str) -> None:
     """Print an informational message."""
     if HAVE_RICH and console:
-        console.print(f"[bold cyan]INFO:[/bold cyan] {message}")
+        console.print(f"[bold cyan]INFO:[/bold cyan] {_escape_markup(message)}")
     else:
         print(f"INFO: {message}")
 
@@ -47,7 +56,7 @@ def print_info(message: str) -> None:
 def print_success(message: str) -> None:
     """Print a success message."""
     if HAVE_RICH and console:
-        console.print(f"[bold green]SUCCESS:[/bold green] {message}")
+        console.print(f"[bold green]SUCCESS:[/bold green] {_escape_markup(message)}")
     else:
         print(f"SUCCESS: {message}")
 
@@ -55,7 +64,7 @@ def print_success(message: str) -> None:
 def print_warning(message: str) -> None:
     """Print a warning message."""
     if HAVE_RICH and console:
-        console.print(f"[bold yellow]WARNING:[/bold yellow] {message}")
+        console.print(f"[bold yellow]WARNING:[/bold yellow] {_escape_markup(message)}")
     else:
         print(f"WARNING: {message}")
 
@@ -63,9 +72,11 @@ def print_warning(message: str) -> None:
 def print_error(message: str, fix_suggestion: str | None = None) -> None:
     """Print a structured, actionable error message."""
     if HAVE_RICH and console:
-        err_text = f"[bold red]ERROR:[/bold red] {message}"
+        err_text = f"[bold red]ERROR:[/bold red] {_escape_markup(message)}"
         if fix_suggestion:
-            err_text += f"\n[bold yellow]Suggested Fix:[/bold yellow] {fix_suggestion}"
+            err_text += (
+                f"\n[bold yellow]Suggested Fix:[/bold yellow] {_escape_markup(fix_suggestion)}"
+            )
         console.print(Panel(err_text, title="Action Required", border_style="red"))
     else:
         print(f"\nERROR: {message}")
@@ -85,7 +96,7 @@ def cmd_init(args: argparse.Namespace, config_mgr: ConfigManager) -> int:
 
     # Check Winget
     try:
-        winget_ver = check_winget_installed()
+        winget_ver = check_winget_installed().lstrip("vV")
         print_success(f"Windows Package Manager (winget) found: v{winget_ver}")
     except PlatformError as exc:
         print_warning(f"Winget check: {exc.message}")
@@ -125,12 +136,12 @@ def cmd_list(args: argparse.Namespace, detector: ToolDetector) -> int:
                 "green" if st.status == "OK" else ("yellow" if st.status == "OUTDATED" else "red")
             )
             table.add_row(
-                st.display_name,
-                st.installed_version or "Not installed",
-                st.required_version,
-                st.pinned_version,
-                f"[{status_style}]{st.status}[/{status_style}]",
-                st.binary_path or "Not found",
+                _escape_markup(st.display_name),
+                _escape_markup(st.installed_version or "Not installed"),
+                _escape_markup(st.required_version),
+                _escape_markup(st.pinned_version),
+                f"[{status_style}]{_escape_markup(st.status)}[/{status_style}]",
+                _escape_markup(st.binary_path or "Not found"),
             )
         console.print(table)
     else:
@@ -266,10 +277,10 @@ def cmd_update(args: argparse.Namespace, updater: ToolUpdater, config_mgr: Confi
                     else ("yellow" if info["status"] == "UPDATE_AVAILABLE" else "red")
                 )
                 table.add_row(
-                    info["display_name"],
-                    info["installed_version"] or "Not installed",
-                    info["available_version"],
-                    f"[{style}]{info['status']}[/{style}]",
+                    _escape_markup(info["display_name"]),
+                    _escape_markup(info["installed_version"] or "Not installed"),
+                    _escape_markup(info["available_version"]),
+                    f"[{style}]{_escape_markup(info['status'])}[/{style}]",
                 )
             console.print(table)
             if last_check:
@@ -367,12 +378,12 @@ def cmd_configure(args: argparse.Namespace, configurator: ToolConfigurator) -> i
             for line in cfg_diff.splitlines():
                 if line.startswith("+"):
                     if HAVE_RICH and console:
-                        console.print(f"[green]{line}[/green]")
+                        console.print(f"[green]{_escape_markup(line)}[/green]")
                     else:
                         print(line)
                 elif line.startswith("-"):
                     if HAVE_RICH and console:
-                        console.print(f"[red]{line}[/red]")
+                        console.print(f"[red]{_escape_markup(line)}[/red]")
                     else:
                         print(line)
                 else:
@@ -413,12 +424,12 @@ def cmd_configure(args: argparse.Namespace, configurator: ToolConfigurator) -> i
         for line in cfg_diff.splitlines():
             if line.startswith("+"):
                 if HAVE_RICH and console:
-                    console.print(f"[green]{line}[/green]")
+                    console.print(f"[green]{_escape_markup(line)}[/green]")
                 else:
                     print(line)
             elif line.startswith("-"):
                 if HAVE_RICH and console:
-                    console.print(f"[red]{line}[/red]")
+                    console.print(f"[red]{_escape_markup(line)}[/red]")
                 else:
                     print(line)
             else:
@@ -466,11 +477,11 @@ def cmd_doctor(args: argparse.Namespace, doctor: SystemDoctor) -> int:
                 "green" if c.status == "PASS" else ("yellow" if c.status == "WARN" else "bold red")
             )
             table.add_row(
-                c.category,
-                c.name,
-                f"[{status_style}]{c.status}[/{status_style}]",
-                c.message,
-                c.fix_suggestion or "",
+                _escape_markup(c.category),
+                _escape_markup(c.name),
+                f"[{status_style}]{_escape_markup(c.status)}[/{status_style}]",
+                _escape_markup(c.message),
+                _escape_markup(c.fix_suggestion or ""),
             )
         console.print(table)
     else:
@@ -509,7 +520,11 @@ def cmd_cache(args: argparse.Namespace, downloader: Downloader) -> int:
             table.add_column("Local Path", style="dim")
 
             for item in items:
-                table.add_row(item["filename"], str(item["size_mb"]), item["path"])
+                table.add_row(
+                    _escape_markup(item["filename"]),
+                    _escape_markup(str(item["size_mb"])),
+                    _escape_markup(item["path"]),
+                )
             console.print(table)
         else:
             for item in items:
@@ -548,7 +563,8 @@ def cmd_cache(args: argparse.Namespace, downloader: Downloader) -> int:
 
 def cmd_logs(args: argparse.Namespace, config_mgr: ConfigManager) -> int:
     """Display recent structured action log entries."""
-    tail = getattr(args, "tail", 30) or 30
+    raw_tail = getattr(args, "tail", 30)
+    tail = 30 if raw_tail is None else raw_tail
     entries = read_logs(tail=tail, log_dir=config_mgr.logs_dir)
     if not entries:
         print_info("No action log entries found.")
@@ -569,19 +585,19 @@ def cmd_logs(args: argparse.Namespace, config_mgr: ConfigManager) -> int:
 
         for entry in entries:
             if "raw" in entry:
-                table.add_row("-", "-", "-", "raw", "-", entry["raw"][:60])
+                table.add_row("-", "-", "-", "raw", "-", _escape_markup(entry["raw"][:60]))
             else:
                 res = entry.get("result", "")
                 res_style = (
                     "green" if res == "SUCCESS" else ("yellow" if res == "CANCELLED" else "red")
                 )
                 table.add_row(
-                    entry.get("timestamp", "")[:19],
-                    entry.get("command", ""),
-                    entry.get("tool", ""),
-                    entry.get("action", ""),
-                    f"[{res_style}]{res}[/{res_style}]",
-                    entry.get("details", "")[:60],
+                    _escape_markup(entry.get("timestamp", "")[:19]),
+                    _escape_markup(entry.get("command", "")),
+                    _escape_markup(entry.get("tool", "")),
+                    _escape_markup(entry.get("action", "")),
+                    f"[{res_style}]{_escape_markup(res)}[/{res_style}]",
+                    _escape_markup(entry.get("details", "")[:60]),
                 )
         console.print(table)
     else:
@@ -621,12 +637,11 @@ def cmd_config(args: argparse.Namespace, config_mgr: ConfigManager) -> int:
         print_success(f"Configuration updated: {args.key} = {args.value}")
         log_action("config", action="set", result="SUCCESS", details=f"{args.key}={args.value}")
         return 0
-    elif args.config_action == "show":
+    else:
         cfg = config_mgr.load_config()
         for k, v in cfg.items():
             print(f"{k}: {v}")
         return 0
-    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -735,6 +750,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Roll back a tool to its previously recorded version",
     )
     rollback_parser.add_argument("tool", help="Tool name to roll back")
+    rollback_parser.add_argument(
+        "--yes", "-y", action="store_true", help="Skip confirmation prompt"
+    )
 
     # configure
     configure_parser = subparsers.add_parser(
@@ -773,7 +791,7 @@ def build_parser() -> argparse.ArgumentParser:
     report_parser = subparsers.add_parser(
         "report", parents=[common_parser], help="Export system status report as Markdown"
     )
-    report_parser.add_argument("--output", "-o", help="Target output file path")
+    report_parser.add_argument("--output", "--out", "-o", help="Target output file path")
 
     # version
     subparsers.add_parser(
