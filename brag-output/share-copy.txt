@@ -1,0 +1,9 @@
+Built eSim-Hangar (`esim-tool-manager` v0.1.0) — a non-admin, offline-resilient Windows CLI that automates Ngspice, KiCad, Python, and Git setup for FOSSEE eSim.
+
+Highlights:
+- Detects missing/outdated EDA tools with structured exit codes (`check` / `list`)
+- Streams installers with HTTP Range resume, offline cache, zip-slip protection, and SHA-256 verification
+- Previews `esim_config.ini` unified diffs and updates user-scoped `HKCU\Environment` PATH with one-command `--revert`
+- Verified with zero `shell=True` calls, 108 passing tests, 81% core coverage, 11 security abuse tests, and 0 CVEs (`pip-audit`) on Windows CI (Python 3.10–3.12)
+
+Repo: https://github.com/anshu706/eSim-Hangar

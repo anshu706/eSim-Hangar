@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eSim-Hangar — esim-tool-manager Launch Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;700&family=Montserrat:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script src="assets/audio-data.js"></script>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1220;
+    }
+
+    #root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1220;
+      color: #edf2f9;
+      font-family: "Montserrat", sans-serif;
+    }
+
+    /* Ambient EDA blueprint grid and copper trace backdrop */
+    .circuit-backdrop {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .grid-pattern {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(42, 59, 92, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(42, 59, 92, 0.22) 1px, transparent 1px),
+        linear-gradient(to right, rgba(42, 59, 92, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(42, 59, 92, 0.09) 1px, transparent 1px);
+      background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+    }
+
+    .ambient-glow {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .glow-amber {
+      width: 780px;
+      height: 780px;
+      top: -220px;
+      right: -140px;
+      background: radial-gradient(circle, rgba(255, 183, 3, 0.22) 0%, rgba(255, 183, 3, 0) 70%);
+      opacity: 0.28;
+    }
+
+    .glow-teal {
+      width: 820px;
+      height: 820px;
+      bottom: -260px;
+      left: -160px;
+      background: radial-gradient(circle, rgba(46, 196, 182, 0.18) 0%, rgba(46, 196, 182, 0) 70%);
+      opacity: 0.24;
+    }
+
+    .pcb-traces-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.24;
+    }
+
+    /* Persistent top bar */
+    .top-chrome {
+      position: absolute;
+      top: 28px;
+      left: 72px;
+      right: 72px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+      border-bottom: 1px solid rgba(42, 59, 92, 0.75);
+      padding-bottom: 14px;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #edf2f9;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: #ffb703;
+      box-shadow: 0 0 12px rgba(255, 183, 3, 0.65);
+    }
+
+    .brand-ver {
+      color: #a8b8d4;
+      font-weight: 400;
+    }
+
+    .step-rail {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .step-chip {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1.5px solid #2a3b5c;
+      background: #121c30;
+      color: #a8b8d4;
+    }
+
+    .step-chip.is-active {
+      border-color: #ffb703;
+      background: #242116;
+      color: #ffb703;
+    }
+
+    /* Full-frame scenes */
+    .scene {
+      position: absolute;
+      top: 104px;
+      left: 0;
+      right: 0;
+      bottom: 44px;
+      padding: 20px 72px 24px 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    #scene1 {
+      z-index: 1;
+      opacity: 1;
+    }
+
+    #scene2 {
+      z-index: 2;
+      opacity: 0;
+    }
+
+    #scene3 {
+      z-index: 3;
+      opacity: 0;
+    }
+
+    #scene4 {
+      z-index: 4;
+      opacity: 0;
+    }
+
+    /* Shared typography & panels */
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ffb703;
+      margin-bottom: 18px;
+    }
+
+    .display-title {
+      font-family: "Archivo Black", sans-serif;
+      font-weight: 400;
+      margin: 0;
+      letter-spacing: -0.02em;
+      line-height: 1.04;
+      color: #edf2f9;
+    }
+
+    .accent-amber {
+      color: #ffb703;
+    }
+
+    .accent-teal {
+      color: #2ec4b6;
+    }
+
+    .accent-coral {
+      color: #ff8080;
+    }
+
+    .panel {
+      background: #121c30;
+      border: 2px solid #2a3b5c;
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(3, 8, 18, 0.65);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      background: #17243d;
+      border-bottom: 1.5px solid #2a3b5c;
+    }
+
+    .window-dots {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+    }
+
+    .dot-r { background: #ff6b6b; }
+    .dot-y { background: #ffb703; }
+    .dot-g { background: #2ec4b6; }
+
+    .panel-title-mono {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
+      font-weight: 700;
+      color: #c5d2e8;
+    }
+
+    /* Scene 1 layout */
+    .s1-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 54px;
+      align-items: center;
+      width: 100%;
+    }
+
+    .s1-headline {
+      font-size: 74px;
+    }
+
+    .s1-sub {
+      margin: 22px 0 30px 0;
+      font-size: 28px;
+      line-height: 1.44;
+      color: #b8c7e0;
+      max-width: 720px;
+    }
+
+    .s1-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .meta-pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 21px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: #121c30;
+      border: 1.5px solid #2a3b5c;
+      color: #edf2f9;
+    }
+
+    .terminal-body {
+      padding: 26px 28px 28px 28px;
+      font-family: "JetBrains Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cmd-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 28px;
+      font-weight: 700;
+      color: #edf2f9;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px dashed #2a3b5c;
+    }
+
+    .cmd-prompt {
+      color: #ffb703;
+    }
+
+    .cmd-caret {
+      display: inline-block;
+      width: 12px;
+      height: 26px;
+      background: #ffb703;
+      margin-left: 2px;
+    }
+
+    .diag-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .diag-row {
+      display: grid;
+      grid-template-columns: 180px 1fr auto;
+      align-items: center;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: #0e1729;
+      border: 1px solid #233352;
+      font-size: 21px;
+    }
+
+    .diag-tool {
+      font-weight: 700;
+      color: #edf2f9;
+    }
+
+    .diag-ver {
+      color: #a8b8d4;
+    }
+
+    .status-badge {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 8px;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-ok {
+      background: #123638;
+      border: 1.5px solid #2ec4b6;
+      color: #5eead4;
+    }
+
+    .badge-warn {
+      background: #33260f;
+      border: 1.5px solid #ffb703;
+      color: #ffd166;
+    }
+
+    .badge-err {
+      background: #3b1720;
+      border: 1.5px solid #ff6b6b;
+      color: #ff9e9e;
+    }
+
+    .exit-banner {
+      margin-top: 20px;
+      padding: 15px 20px;
+      border-radius: 12px;
+      background: #35151d;
+      border: 2px solid #ff6b6b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffb3b3;
+    }
+
+    /* Scene 2 layout */
+    .scene-header {
+      margin-bottom: 26px;
+    }
+
+    .scene-heading {
+      font-size: 50px;
+    }
+
+    .s2-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 44px;
+      align-items: stretch;
+    }
+
+    .table-wrap {
+      padding: 22px 26px 26px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: calc(100% - 62px);
+    }
+
+    .tool-table-head {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr 1.1fr;
+      padding: 0 16px 12px 16px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: #a8b8d4;
+      border-bottom: 1.5px solid #2a3b5c;
+    }
+
+    .tool-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .tool-row {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr 1.1fr;
+      align-items: center;
+      padding: 16px 16px;
+      border-radius: 12px;
+      background: #0e1729;
+      border: 1.5px solid #253657;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tool-name {
+      font-weight: 700;
+      color: #edf2f9;
+    }
+
+    .tool-val {
+      color: #c5d2e8;
+    }
+
+    .stack-footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px dashed #2a3b5c;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffd166;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dl-body {
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      justify-content: space-between;
+      height: calc(100% - 62px);
+    }
+
+    .dl-artifact {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 26px;
+      font-weight: 700;
+      color: #edf2f9;
+      margin: 0;
+    }
+
+    .dl-source {
+      font-size: 20px;
+      color: #b5c4dc;
+      margin: 6px 0 0 0;
+    }
+
+    .dl-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .dl-chip {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: #182744;
+      border: 1.5px solid #354c75;
+      color: #d6e2f5;
+    }
+
+    .progress-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      background: #0a111f;
+      border: 1.5px solid #2a3b5c;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ffb703 0%, #2ec4b6 100%);
+      transform-origin: left center;
+    }
+
+    .sha-box {
+      padding: 15px 18px;
+      border-radius: 12px;
+      background: #0d1628;
+      border: 1.5px solid #253657;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
+      color: #c5d2e8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .verified-stamp {
+      padding: 16px 22px;
+      border-radius: 12px;
+      background: #103736;
+      border: 2px solid #2ec4b6;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 24px;
+      font-weight: 700;
+      color: #6fffe9;
+      text-align: center;
+      letter-spacing: 0.05em;
+    }
+
+    /* Scene 3 layout */
+    .s3-grid {
+      display: grid;
+      grid-template-columns: 0.84fr 1.16fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .s3-headline {
+      font-size: 54px;
+    }
+
+    .cap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 26px;
+    }
+
+    .cap-card {
+      padding: 18px 22px;
+      border-radius: 14px;
+      background: #121c30;
+      border: 1.5px solid #2a3b5c;
+    }
+
+    .cap-title {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 23px;
+      font-weight: 700;
+      color: #ffb703;
+      margin: 0 0 6px 0;
+    }
+
+    .cap-desc {
+      font-size: 22px;
+      line-height: 1.4;
+      color: #c5d2e8;
+      margin: 0;
+    }
+
+    .diff-body {
+      padding: 24px 26px;
+      position: relative;
+    }
+
+    .diff-code {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      line-height: 1.42;
+    }
+
+    .diff-line {
+      padding: 8px 14px;
+      border-radius: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .diff-ctx {
+      color: #a8b8d4;
+      background: #0e1729;
+    }
+
+    .diff-add {
+      color: #7df2e5;
+      background: rgba(46, 196, 182, 0.12);
+      border-left: 4px solid #2ec4b6;
+    }
+
+    .diff-env {
+      color: #ffd166;
+      background: rgba(255, 183, 3, 0.12);
+      border-left: 4px solid #ffb703;
+    }
+
+    .diff-action-bar {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1.5px solid #2a3b5c;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .apply-status {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: #1b2842;
+      border: 1.5px solid #354c75;
+      color: #edf2f9;
+    }
+
+    .apply-status.is-applied {
+      background: #103736;
+      border-color: #2ec4b6;
+      color: #6fffe9;
+    }
+
+    .cta-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .apply-btn {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 21px;
+      font-weight: 700;
+      padding: 15px 30px;
+      border-radius: 12px;
+      border: none;
+      background: #ffb703;
+      color: #0b1220;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+    }
+
+    .ripple-ring {
+      position: absolute;
+      left: calc(50% - 48px);
+      top: calc(50% - 48px);
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 3px solid #ffb703;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .demo-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 34px;
+      height: 34px;
+      z-index: 40;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Scene 4 layout */
+    .s4-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .stats-body {
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .stat-item {
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: #0e1729;
+      border: 1.5px solid #253657;
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .stat-label {
+      font-size: 24px;
+      font-weight: 700;
+      color: #edf2f9;
+    }
+
+    .stat-value {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #5eead4;
+    }
+
+    .stat-value.amber {
+      color: #ffd166;
+    }
+
+    .stat-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #17243d;
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: #2ec4b6;
+      transform-origin: left center;
+    }
+
+    .stat-fill.amber {
+      background: #ffb703;
+    }
+
+    .proof-summary {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
+      font-weight: 700;
+      color: #d6e2f5;
+      padding-top: 6px;
+    }
+
+    .finale-stage {
+      position: relative;
+      padding: 46px 44px;
+      border-radius: 22px;
+      background: #121c30;
+      border: 2px solid #2a3b5c;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+      overflow: hidden;
+    }
+
+    .finale-bloom {
+      position: absolute;
+      right: -120px;
+      top: -120px;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 183, 3, 0.42) 0%, rgba(46, 196, 182, 0.16) 45%, rgba(18, 28, 48, 0) 72%);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .finale-badge-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 2;
+    }
+
+    .finale-pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: #242116;
+      border: 1.5px solid #ffb703;
+      color: #ffd166;
+    }
+
+    .finale-wordmark {
+      position: relative;
+      font-family: "Archivo Black", sans-serif;
+      font-weight: 400;
+      font-size: 80px;
+      line-height: 1.0;
+      margin: 0;
+      color: #edf2f9;
+      z-index: 2;
+    }
+
+    .finale-claim {
+      position: relative;
+      font-size: 31px;
+      font-weight: 700;
+      color: #ffb703;
+      margin: 0;
+      z-index: 2;
+    }
+
+    .finale-sub {
+      position: relative;
+      font-size: 25px;
+      line-height: 1.42;
+      color: #c5d2e8;
+      margin: 0;
+      z-index: 2;
+    }
+
+    .finale-repo {
+      position: relative;
+      margin-top: 8px;
+      padding: 14px 24px;
+      border-radius: 12px;
+      background: #0b1220;
+      border: 1.5px solid #2ec4b6;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 25px;
+      font-weight: 700;
+      color: #6fffe9;
+      z-index: 2;
+    }
+  </style>
+</head>
+<body>
+  <div
+    id="root"
+    data-composition-id="main"
+    data-start="0"
+    data-width="1920"
+    data-height="1080"
+    data-duration="20"
+    data-fps="30"
+  >
+    <!-- Continuous layered EDA circuit background -->
+    <div class="circuit-backdrop" data-layout-ignore="true">
+      <div class="grid-pattern"></div>
+      <div id="glow-amber" class="ambient-glow glow-amber"></div>
+      <div id="glow-teal" class="ambient-glow glow-teal"></div>
+      <svg class="pcb-traces-svg" viewBox="0 0 1920 1080" fill="none">
+        <path d="M0 150 H280 L340 210 H620" stroke="#2A3B5C" stroke-width="2" />
+        <path d="M1920 900 H1560 L1490 830 H1210" stroke="#2A3B5C" stroke-width="2" />
+        <path d="M1380 0 V140 L1440 200 H1920" stroke="#FFB703" stroke-opacity="0.45" stroke-width="2" />
+        <path d="M460 1080 V950 L520 890 H880" stroke="#2EC4B6" stroke-opacity="0.45" stroke-width="2" />
+        <circle cx="620" cy="210" r="6" fill="#2A3B5C" />
+        <circle cx="1210" cy="830" r="6" fill="#2A3B5C" />
+        <circle cx="880" cy="890" r="6" fill="#2EC4B6" />
+        <rect x="64" y="1028" width="24" height="6" fill="#FFB703" />
+        <rect x="1832" y="1028" width="24" height="6" fill="#2EC4B6" />
+      </svg>
+    </div>
+
+    <!-- Top Chrome Navigation -->
+    <header class="top-chrome">
+      <div class="brand-mini">
+        <span class="brand-dot" data-layout-ignore="true"></span>
+        <span>eSim-Hangar</span>
+        <span class="brand-ver">// esim-tool-manager v0.1.0</span>
+      </div>
+      <div class="step-rail">
+        <span id="nav-1" class="step-chip is-active">01 CHECK</span>
+        <span id="nav-2" class="step-chip">02 INSTALL</span>
+        <span id="nav-3" class="step-chip">03 CONFIG</span>
+        <span id="nav-4" class="step-chip">04 DOCTOR</span>
+      </div>
+    </header>
+
+    <!-- SCENE 1: Hook & Broken Setup Diagnosis (0.0s - 4.4s) -->
+    <section id="scene1" class="scene">
+      <div class="s1-grid">
+        <div class="s1-left">
+          <div id="s1-kicker" class="kicker">WINDOWS EDA · FOSSEE eSim</div>
+          <h1 id="s1-headline" class="display-title s1-headline">
+            EDA SETUPS<br />
+            <span class="accent-amber">BREAK.</span><br />
+            AUTOMATE THE STACK.
+          </h1>
+          <p id="s1-sub" class="s1-sub">
+            Broken PATH variables, dropped Ngspice installers, and version drift — diagnosed before your first circuit simulation.
+          </p>
+          <div id="s1-pills" class="s1-meta-row">
+            <span class="meta-pill">Ngspice · KiCad · Python · Git</span>
+            <span class="meta-pill">Zero Admin Rights</span>
+          </div>
+        </div>
+
+        <div id="s1-terminal" class="panel">
+          <div class="panel-header">
+            <div class="window-dots" data-layout-ignore="true">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+            </div>
+            <span class="panel-title-mono">PowerShell · C:\Users\student</span>
+          </div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="cmd-prompt">&gt;</span>
+              <span id="s1-typed-cmd">esim-tool-manager check</span>
+              <span id="s1-caret" class="cmd-caret" data-layout-ignore="true"></span>
+            </div>
+            <div class="diag-list">
+              <div id="diag-1" class="diag-row">
+                <span class="diag-tool">Git</span>
+                <span class="diag-ver">2.52.0 detected</span>
+                <span class="status-badge badge-warn">OUTDATED</span>
+              </div>
+              <div id="diag-2" class="diag-row">
+                <span class="diag-tool">KiCad</span>
+                <span class="diag-ver">not on PATH</span>
+                <span class="status-badge badge-err">MISSING</span>
+              </div>
+              <div id="diag-3" class="diag-row">
+                <span class="diag-tool">Ngspice</span>
+                <span class="diag-ver">Spice64/bin absent</span>
+                <span class="status-badge badge-err">MISSING</span>
+              </div>
+              <div id="diag-4" class="diag-row">
+                <span class="diag-tool">Python</span>
+                <span class="diag-ver">3.14.2 ready</span>
+                <span class="status-badge badge-ok">OK</span>
+              </div>
+            </div>
+            <div id="s1-exit-banner" class="exit-banner">
+              <span>EXIT CODE: 2</span>
+              <span>2 MISSING TOOLS CAUGHT</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 2: Managed Stack & Verified Offline Download (4.4s - 9.3s) -->
+    <section id="scene2" class="scene">
+      <div class="scene-header">
+        <div id="s2-kicker" class="kicker">02 / LIVE INVENTORY &amp; RESILIENT FETCH</div>
+        <h2 id="s2-headline" class="display-title scene-heading">
+          PINNED VERSIONS. <span class="accent-teal">SHA-256 VERIFIED.</span>
+        </h2>
+      </div>
+      <div class="s2-grid">
+        <div id="s2-table-card" class="panel">
+          <div class="panel-header">
+            <div class="window-dots" data-layout-ignore="true">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+            </div>
+            <span class="panel-title-mono">esim-tool-manager list</span>
+          </div>
+          <div class="table-wrap">
+            <div>
+              <div class="tool-table-head">
+                <span>TOOL</span>
+                <span>INSTALLED</span>
+                <span>PINNED</span>
+                <span>STATUS</span>
+              </div>
+              <div class="tool-rows">
+                <div id="trow-1" class="tool-row">
+                  <span class="tool-name">Git</span>
+                  <span class="tool-val">2.52.0</span>
+                  <span class="tool-val">2.47.1+</span>
+                  <span><span class="status-badge badge-ok">READY</span></span>
+                </div>
+                <div id="trow-2" class="tool-row">
+                  <span class="tool-name">KiCad</span>
+                  <span class="tool-val">10.0.8</span>
+                  <span class="tool-val">10.0.8</span>
+                  <span><span class="status-badge badge-ok">INSTALLED</span></span>
+                </div>
+                <div id="trow-3" class="tool-row">
+                  <span class="tool-name">Ngspice</span>
+                  <span class="tool-val">43.0</span>
+                  <span class="tool-val">43.0</span>
+                  <span><span class="status-badge badge-ok">CACHED · OK</span></span>
+                </div>
+                <div id="trow-4" class="tool-row">
+                  <span class="tool-name">Python</span>
+                  <span class="tool-val">3.14.2</span>
+                  <span class="tool-val">3.14.x</span>
+                  <span><span class="status-badge badge-ok">INSTALLED</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="stack-footer">
+              <span>Ngspice · KiCad · Python · Git</span>
+              <span>4 / 4 LOCKED</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="s2-dl-card" class="panel">
+          <div class="panel-header">
+            <div class="window-dots" data-layout-ignore="true">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+            </div>
+            <span class="panel-title-mono">esim-tool-manager install ngspice</span>
+          </div>
+          <div class="dl-body">
+            <div>
+              <p class="dl-artifact">ngspice-43_64.7z</p>
+              <p class="dl-source">HTTPS stream · Offline cache enabled</p>
+            </div>
+            <div class="dl-chips">
+              <span class="dl-chip">HTTP Range Resume</span>
+              <span class="dl-chip">Zip-Slip Guarded</span>
+              <span class="dl-chip">No shell=True</span>
+            </div>
+            <div>
+              <div class="progress-label-row">
+                <span style="color: #c5d2e8;">Transfer Progress</span>
+                <span id="dl-pct" style="color: #ffd166;">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="dl-fill" class="progress-fill"></div>
+              </div>
+            </div>
+            <div class="sha-box">
+              <span>sha256: 8f4e...d92a</span>
+              <span id="sha-match" style="color: #5eead4;">VERIFYING</span>
+            </div>
+            <div id="sha-stamp" class="verified-stamp">SHA-256 VERIFIED ✓</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 3: Non-Admin HKCU PATH + Unified Diff & Apply Click (9.3s - 14.7s) -->
+    <section id="scene3" class="scene">
+      <div class="s3-grid">
+        <div class="s3-left">
+          <div id="s3-kicker" class="kicker">03 / DIFF PREVIEW &amp; REVERSIBLE CONFIG</div>
+          <h2 id="s3-headline" class="display-title s3-headline">
+            NON-ADMIN PATH.<br />
+            <span class="accent-amber">ONE-CLICK REVERT.</span>
+          </h2>
+          <div class="cap-list">
+            <div id="cap-1" class="cap-card">
+              <p class="cap-title">HKCU\Environment Only</p>
+              <p class="cap-desc">Updates user-scoped Windows PATH without UAC prompts or system-wide risk.</p>
+            </div>
+            <div id="cap-2" class="cap-card">
+              <p class="cap-title">Unified Diff Preview</p>
+              <p class="cap-desc">Shows exact esim_config.ini additions before a single byte hits disk.</p>
+            </div>
+            <div id="cap-3" class="cap-card">
+              <p class="cap-title">1-Click --revert Snapshot</p>
+              <p class="cap-desc">Automatic pre-edit backup restores prior PATH and config cleanly.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="s3-diff-card" class="panel">
+          <div class="panel-header">
+            <div class="window-dots" data-layout-ignore="true">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+            </div>
+            <span class="panel-title-mono">esim-tool-manager configure</span>
+          </div>
+          <div id="diff-body" class="diff-body">
+            <div class="diff-code">
+              <div id="dline-1" class="diff-line diff-ctx">--- a/esim_config.ini</div>
+              <div id="dline-2" class="diff-line diff-ctx">+++ b/esim_config.ini</div>
+              <div id="dline-3" class="diff-line diff-add">+ [eSim]</div>
+              <div id="dline-4" class="diff-line diff-add">+ [Tools]</div>
+              <div id="dline-5" class="diff-line diff-add">+ ngspice_path = %LOCALAPPDATA%\esim-tool-manager\Spice64\bin\ngspice.exe</div>
+              <div id="dline-6" class="diff-line diff-env">+ HKCU\PATH += ...\KiCad\10.0\bin ; ...\Spice64\bin</div>
+            </div>
+            <div class="diff-action-bar">
+              <span id="apply-status" class="apply-status">AWAITING CONFIRMATION</span>
+              <div class="cta-wrap">
+                <div id="ripple-1" class="ripple-ring" data-layout-ignore="true"></div>
+                <div id="ripple-2" class="ripple-ring" data-layout-ignore="true"></div>
+                <button id="apply-btn" class="apply-btn" type="button">Apply Changes [y]</button>
+              </div>
+            </div>
+            <svg
+              id="demo-cursor"
+              class="demo-cursor"
+              viewBox="0 0 28 28"
+              fill="none"
+              data-layout-ignore="true"
+            >
+              <path
+                d="M4 3L23 13.5L14.2 15.8L10.5 24.5L4 3Z"
+                fill="#EDF2F9"
+                stroke="#0B1220"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 4: Diagnostics, Proof Metrics & Brand Finale (14.7s - 20.0s) -->
+    <section id="scene4" class="scene">
+      <div class="s4-grid">
+        <div id="s4-proof-card" class="panel">
+          <div class="panel-header">
+            <div class="window-dots" data-layout-ignore="true">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+            </div>
+            <span class="panel-title-mono">esim-tool-manager doctor · CI Proof</span>
+          </div>
+          <div class="stats-body">
+            <div id="stat-row-1" class="stat-item">
+              <div class="stat-top">
+                <span class="stat-label">Automated Tests Passed (pytest)</span>
+                <span id="cnt-tests" class="stat-value">0 / 108</span>
+              </div>
+              <div class="stat-track">
+                <div id="sbar-1" class="stat-fill"></div>
+              </div>
+            </div>
+
+            <div id="stat-row-2" class="stat-item">
+              <div class="stat-top">
+                <span class="stat-label">Core Code Coverage</span>
+                <span id="cnt-cov" class="stat-value">0%</span>
+              </div>
+              <div class="stat-track">
+                <div id="sbar-2" class="stat-fill"></div>
+              </div>
+            </div>
+
+            <div id="stat-row-3" class="stat-item">
+              <div class="stat-top">
+                <span class="stat-label">Security Abuse &amp; Zip-Slip Tests</span>
+                <span id="cnt-sec" class="stat-value amber">0 / 11</span>
+              </div>
+              <div class="stat-track">
+                <div id="sbar-3" class="stat-fill amber"></div>
+              </div>
+            </div>
+
+            <div id="stat-row-4" class="stat-item">
+              <div class="stat-top">
+                <span class="stat-label">Dependency Vulnerabilities (pip-audit)</span>
+                <span id="cnt-cve" class="stat-value">0 CVEs</span>
+              </div>
+              <div class="stat-track">
+                <div id="sbar-4" class="stat-fill"></div>
+              </div>
+            </div>
+
+            <div class="proof-summary">108 tests passed · 81% coverage · 0 CVEs · Windows CI Py 3.10–3.12</div>
+          </div>
+        </div>
+
+        <div id="s4-finale-card" class="finale-stage">
+          <div id="finale-bloom" class="finale-bloom" data-layout-ignore="true"></div>
+          <div class="finale-badge-row">
+            <svg width="52" height="52" viewBox="0 0 52 52" fill="none" data-layout-ignore="true">
+              <rect x="8" y="8" width="36" height="36" rx="9" fill="#17243D" stroke="#FFB703" stroke-width="2.5" />
+              <path d="M18 26H34M26 18V34" stroke="#2EC4B6" stroke-width="3" stroke-linecap="round" />
+              <circle cx="26" cy="26" r="4" fill="#FFB703" />
+            </svg>
+            <span class="finale-pill">esim-tool-manager · v0.1.0</span>
+          </div>
+          <h2 id="finale-wordmark" class="finale-wordmark">eSim-Hangar</h2>
+          <p id="finale-claim" class="finale-claim">Offline-resilient. Verified. Non-admin.</p>
+          <p id="finale-sub" class="finale-sub">
+            Zero-shell-execution Windows CLI for FOSSEE eSim.
+          </p>
+          <div id="finale-repo" class="finale-repo">github.com/anshu706/eSim-Hangar</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Audio Bed & Restrained Beat-Synced UI SFX -->
+    <audio
+      id="bg-music"
+      src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3"
+      data-start="0"
+      data-duration="20"
+      data-track-index="10"
+      data-automation='{"version":1,"lanes":[{"target":"volume","points":[{"t":0,"v":0.22},{"t":0.6,"v":0.3},{"t":18.5,"v":0.3},{"t":20,"v":0}]}]}'
+    ></audio>
+    <audio
+      id="sfx-1-alert"
+      src="assets/sfx/interface/drop_001.ogg"
+      data-start="2.70"
+      data-duration="0.11"
+      data-track-index="11"
+      data-volume="0.65"
+    ></audio>
+    <audio
+      id="sfx-2-trans1"
+      src="assets/sfx/impact/impactSoft_medium_001.ogg"
+      data-start="4.35"
+      data-duration="0.18"
+      data-track-index="12"
+      data-volume="0.60"
+    ></audio>
+    <audio
+      id="sfx-3-row1"
+      src="assets/sfx/interface/drop_001.ogg"
+      data-start="5.32"
+      data-duration="0.11"
+      data-track-index="13"
+      data-volume="0.55"
+    ></audio>
+    <audio
+      id="sfx-4-verify"
+      src="assets/sfx/interface/bong_001.ogg"
+      data-start="7.64"
+      data-duration="0.12"
+      data-track-index="14"
+      data-volume="0.65"
+    ></audio>
+    <audio
+      id="sfx-5-trans2"
+      src="assets/sfx/impact/impactSoft_medium_001.ogg"
+      data-start="9.25"
+      data-duration="0.18"
+      data-track-index="15"
+      data-volume="0.60"
+    ></audio>
+    <audio
+      id="sfx-6-apply"
+      src="assets/sfx/ui/mouseclick1.ogg"
+      data-start="13.09"
+      data-duration="0.06"
+      data-track-index="16"
+      data-volume="0.72"
+    ></audio>
+    <audio
+      id="sfx-7-finale"
+      src="assets/sfx/impact/impactBell_heavy_000.ogg"
+      data-start="18.54"
+      data-duration="1.44"
+      data-track-index="17"
+      data-volume="0.68"
+    ></audio>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+
+    (function buildComposition() {
+      var tl = gsap.timeline({ paused: true });
+
+      var cmdEl = document.getElementById("s1-typed-cmd");
+      var caretEl = document.getElementById("s1-caret");
+      var dlPctEl = document.getElementById("dl-pct");
+      var shaMatchEl = document.getElementById("sha-match");
+      var applyStatusEl = document.getElementById("apply-status");
+      var cntTestsEl = document.getElementById("cnt-tests");
+      var cntCovEl = document.getElementById("cnt-cov");
+      var cntSecEl = document.getElementById("cnt-sec");
+      var glowAmber = document.getElementById("glow-amber");
+      var glowTeal = document.getElementById("glow-teal");
+
+      var fullCmd = "esim-tool-manager check";
+      var state = {
+        chars: 0,
+        dl: 0,
+        tests: 0,
+        cov: 0,
+        sec: 0,
+        applied: 0,
+        verified: 0,
+        step: 1
+      };
+
+      function setNavStep(stepNum) {
+        for (var i = 1; i <= 4; i++) {
+          var chip = document.getElementById("nav-" + i);
+          if (chip) {
+            if (i === stepNum) {
+              chip.classList.add("is-active");
+            } else {
+              chip.classList.remove("is-active");
+            }
+          }
+        }
+      }
+
+      // Deterministic audio-reactive backdrop glow modulation
+      function applyAudioFrame(sec) {
+        var ad = window.__AUDIO_DATA__;
+        if (!ad || !ad.frames || !ad.frames.length) return;
+        var idx = Math.max(0, Math.min(ad.frames.length - 1, Math.round(sec * (ad.fps || 30))));
+        var frame = ad.frames[idx];
+        var rms = frame.rms || 0;
+        var bass = frame.bands && frame.bands.length ? (frame.bands[0] + frame.bands[1]) * 0.5 : rms;
+        glowAmber.style.opacity = (0.20 + bass * 0.16).toFixed(3);
+        glowTeal.style.opacity = (0.16 + rms * 0.14).toFixed(3);
+      }
+
+      // Initialize off-stage element start states safely
+      gsap.set(["#s1-kicker", "#s1-headline", "#s1-sub", "#s1-pills", "#s1-terminal"], { opacity: 1 });
+      gsap.set(["#diag-1", "#diag-2", "#diag-3", "#diag-4", "#s1-exit-banner"], { opacity: 0, y: 14 });
+      gsap.set(["#trow-1", "#trow-2", "#trow-3", "#trow-4"], { opacity: 0, x: -24 });
+      gsap.set("#dl-fill", { scaleX: 0 });
+      gsap.set("#sha-stamp", { opacity: 0, scale: 0.72 });
+      gsap.set(["#cap-1", "#cap-2", "#cap-3"], { opacity: 0, x: -28 });
+      gsap.set(["#dline-1", "#dline-2", "#dline-3", "#dline-4", "#dline-5", "#dline-6"], { opacity: 0, x: 22 });
+      gsap.set(["#ripple-1", "#ripple-2"], { scale: 0, opacity: 0 });
+      gsap.set("#demo-cursor", { x: 820, y: 310, opacity: 0, scale: 1 });
+      gsap.set(["#sbar-1", "#sbar-2", "#sbar-3", "#sbar-4"], { scaleX: 0 });
+      gsap.set(["#stat-row-1", "#stat-row-2", "#stat-row-3", "#stat-row-4"], { opacity: 0, y: 16 });
+      gsap.set(["#finale-wordmark", "#finale-claim", "#finale-sub", "#finale-repo"], { opacity: 0, y: 20 });
+      gsap.set("#finale-bloom", { opacity: 0, scale: 0.7 });
+
+      // ============================================================
+      // SCENE 1 (0.00s - 4.35s): Hook & Broken Setup Diagnosis
+      // ============================================================
+      tl.fromTo(
+        "#s1-headline",
+        { x: -34, opacity: 0.92 },
+        { x: 0, opacity: 1, duration: 0.55, ease: "expo.out" },
+        0.05
+      );
+      tl.fromTo(
+        "#s1-sub",
+        { y: 18, opacity: 0.85 },
+        { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" },
+        0.22
+      );
+      tl.fromTo(
+        "#s1-terminal",
+        { x: 42, opacity: 0.92 },
+        { x: 0, opacity: 1, duration: 0.6, ease: "power4.out" },
+        0.10
+      );
+
+      // Discrete terminal command typing (0.35s -> 1.45s)
+      tl.to(
+        state,
+        {
+          chars: fullCmd.length,
+          duration: 1.1,
+          ease: "none",
+          onUpdate: function () {
+            var count = Math.round(state.chars);
+            cmdEl.textContent = fullCmd.slice(0, count);
+          }
+        },
+        0.35
+      );
+
+      // Caret blink loop deterministic over 20s
+      tl.to(
+        caretEl,
+        {
+          opacity: 0.18,
+          duration: 0.42,
+          repeat: 46,
+          yoyo: true,
+          ease: "steps(1)"
+        },
+        0
+      );
+
+      // Beat-aligned diagnostic row pops (1.58s, 1.88s, 2.19s, 2.48s)
+      tl.to("#diag-1", { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 1.58);
+      tl.to("#diag-2", { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 1.88);
+      tl.to("#diag-3", { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 2.19);
+      tl.to("#diag-4", { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 2.48);
+
+      // EXIT CODE: 2 alert slam at beat 2.73s
+      tl.fromTo(
+        "#s1-exit-banner",
+        { scale: 0.94, opacity: 0, y: 14 },
+        { scale: 1, opacity: 1, y: 0, duration: 0.36, ease: "back.out(1.4)" },
+        2.73
+      );
+
+      // ============================================================
+      // TRANSITION 1 -> 2 (4.20s - 4.66s around beat 4.39s, bounded within 72px gutter)
+      // ============================================================
+      tl.call(function () { setNavStep(2); }, null, 4.35);
+      tl.to("#scene1", { x: -52, scale: 0.98, opacity: 0, duration: 0.44, ease: "power3.inOut" }, 4.20);
+      tl.fromTo(
+        "#scene2",
+        { x: 52, scale: 1.01, opacity: 0 },
+        { x: 0, scale: 1, opacity: 1, duration: 0.46, ease: "power3.out" },
+        4.22
+      );
+
+      // ============================================================
+      // SCENE 2 (4.65s - 9.20s): Stack Table & SHA-256 Download
+      // ============================================================
+      tl.fromTo(
+        "#s2-headline",
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" },
+        4.58
+      );
+
+      // Beat-grid rows: 5.34s, 6.00s, 6.56s, 7.09s
+      tl.to("#trow-1", { opacity: 1, x: 0, duration: 0.34, ease: "power3.out" }, 5.34);
+      tl.to("#trow-2", { opacity: 1, x: 0, duration: 0.34, ease: "power3.out" }, 6.00);
+      tl.to("#trow-3", { opacity: 1, x: 0, duration: 0.34, ease: "power3.out" }, 6.56);
+      tl.to("#trow-4", { opacity: 1, x: 0, duration: 0.34, ease: "power3.out" }, 7.09);
+
+      // Download progress bar + percentage counter (5.45s -> 7.62s)
+      tl.to("#dl-fill", { scaleX: 1, duration: 2.15, ease: "power2.inOut" }, 5.45);
+      tl.to(
+        state,
+        {
+          dl: 100,
+          duration: 2.15,
+          ease: "power2.inOut",
+          onUpdate: function () {
+            var p = Math.round(state.dl);
+            dlPctEl.textContent = p + "%";
+            shaMatchEl.textContent = p >= 100 ? "MATCH" : "HASHING";
+          }
+        },
+        5.45
+      );
+
+      // Verified stamp spring-pop at beat 7.64s (held 1.56s >= 1.40s before transition out)
+      tl.to(
+        "#sha-stamp",
+        { opacity: 1, scale: 1, duration: 0.38, ease: "back.out(1.6)" },
+        7.64
+      );
+
+      // ============================================================
+      // TRANSITION 2 -> 3 (9.10s - 9.52s around strong cue 9.29s)
+      // ============================================================
+      tl.call(function () { setNavStep(3); }, null, 9.25);
+      tl.to("#scene2", { opacity: 0, scale: 0.96, duration: 0.42, ease: "power2.inOut" }, 9.10);
+      tl.fromTo(
+        "#scene3",
+        { opacity: 0, scale: 1.03 },
+        { opacity: 1, scale: 1, duration: 0.44, ease: "power3.out" },
+        9.16
+      );
+
+      // ============================================================
+      // SCENE 3 (9.50s - 14.65s): Non-Admin HKCU Config & Apply Click
+      // ============================================================
+      tl.fromTo(
+        "#s3-headline",
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" },
+        9.45
+      );
+      tl.to("#cap-1", { opacity: 1, x: 0, duration: 0.36, ease: "power3.out" }, 9.75);
+      tl.to("#cap-2", { opacity: 1, x: 0, duration: 0.36, ease: "power3.out" }, 10.12);
+      tl.to("#cap-3", { opacity: 1, x: 0, duration: 0.36, ease: "power3.out" }, 10.48);
+
+      // Unified diff lines stagger
+      tl.to(
+        ["#dline-1", "#dline-2", "#dline-3", "#dline-4", "#dline-5", "#dline-6"],
+        { opacity: 1, x: 0, duration: 0.32, stagger: 0.16, ease: "power3.out" },
+        10.20
+      );
+
+      // Cursor entrance + move to Apply button center (right-bottom inside #diff-body)
+      tl.to("#demo-cursor", { opacity: 1, duration: 0.2 }, 12.10);
+      tl.to("#demo-cursor", { x: 760, y: 405, duration: 0.72, ease: "power3.out" }, 12.22);
+
+      // Tactile click at strong cue 13.11s (press down + yoyo back)
+      tl.to(
+        "#demo-cursor",
+        { scale: 0.84, duration: 0.08, ease: "power2.in", yoyo: true, repeat: 1 },
+        13.11
+      );
+      tl.to(
+        "#apply-btn",
+        { scale: 0.94, duration: 0.08, ease: "power2.in", yoyo: true, repeat: 1 },
+        13.11
+      );
+
+      // Concentric ripple rings
+      tl.set(["#ripple-1", "#ripple-2"], { opacity: 1 }, 13.14);
+      tl.to(
+        ["#ripple-1", "#ripple-2"],
+        {
+          scale: 3.4,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.09,
+          ease: "power2.out",
+          immediateRender: false
+        },
+        13.14
+      );
+
+      // Deterministic status flip when t >= 13.15
+      tl.to(
+        state,
+        {
+          applied: 1,
+          duration: 0.05,
+          onUpdate: function () {
+            if (state.applied >= 0.5) {
+              applyStatusEl.textContent = "APPLIED · SNAPSHOT SAVED ✓";
+              applyStatusEl.classList.add("is-applied");
+            } else {
+              applyStatusEl.textContent = "AWAITING CONFIRMATION";
+              applyStatusEl.classList.remove("is-applied");
+            }
+          }
+        },
+        13.15
+      );
+
+      // ============================================================
+      // TRANSITION 3 -> 4 (14.55s - 15.00s around beat 14.73s, bounded within 72px gutter)
+      // ============================================================
+      tl.call(function () { setNavStep(4); }, null, 14.70);
+      tl.to("#scene3", { x: -52, scale: 0.98, opacity: 0, duration: 0.42, ease: "power3.inOut" }, 14.55);
+      tl.fromTo(
+        "#scene4",
+        { x: 52, scale: 1.01, opacity: 0 },
+        { x: 0, scale: 1, opacity: 1, duration: 0.44, ease: "power3.out" },
+        14.57
+      );
+
+      // ============================================================
+      // SCENE 4 (15.00s - 20.00s): Proof Bars & Brand Finale
+      // ============================================================
+      tl.to(
+        ["#stat-row-1", "#stat-row-2", "#stat-row-3", "#stat-row-4"],
+        { opacity: 1, y: 0, duration: 0.35, stagger: 0.22, ease: "power3.out" },
+        15.00
+      );
+
+      // Stat bar fills across beat grid 15.29s -> 17.47s
+      tl.to("#sbar-1", { scaleX: 1, duration: 0.90, ease: "power3.out" }, 15.29);
+      tl.to("#sbar-2", { scaleX: 0.81, duration: 0.90, ease: "power3.out" }, 15.65);
+      tl.to("#sbar-3", { scaleX: 1, duration: 0.90, ease: "power3.out" }, 16.05);
+      tl.to("#sbar-4", { scaleX: 1, duration: 0.80, ease: "power3.out" }, 16.45);
+
+      tl.to(
+        state,
+        {
+          tests: 108,
+          duration: 0.90,
+          ease: "power3.out",
+          onUpdate: function () {
+            cntTestsEl.textContent = Math.round(state.tests) + " / 108";
+          }
+        },
+        15.29
+      );
+      tl.to(
+        state,
+        {
+          cov: 81,
+          duration: 0.90,
+          ease: "power3.out",
+          onUpdate: function () {
+            cntCovEl.textContent = Math.round(state.cov) + "%";
+          }
+        },
+        15.65
+      );
+      tl.to(
+        state,
+        {
+          sec: 11,
+          duration: 0.90,
+          ease: "power3.out",
+          onUpdate: function () {
+            cntSecEl.textContent = Math.round(state.sec) + " / 11";
+          }
+        },
+        16.05
+      );
+
+      // Right finale panel typography reveal (all lines on screen >= 3.0s before 20.0s end)
+      tl.to("#finale-wordmark", { opacity: 1, y: 0, duration: 0.42, ease: "expo.out" }, 15.85);
+      tl.to("#finale-claim", { opacity: 1, y: 0, duration: 0.40, ease: "power3.out" }, 16.20);
+      tl.to("#finale-sub", { opacity: 1, y: 0, duration: 0.38, ease: "power3.out" }, 16.55);
+      tl.to("#finale-repo", { opacity: 1, y: 0, duration: 0.40, ease: "back.out(1.2)" }, 16.92);
+
+      // Ambient glow bloom at climactic 18.56s strong cue + subtle tail hold to 20.0s
+      tl.to("#finale-bloom", { opacity: 0.42, scale: 1, duration: 0.72, ease: "sine.out" }, 18.56);
+      tl.to(
+        ".brand-dot",
+        { scale: 1.18, duration: 0.9, repeat: 21, yoyo: true, ease: "sine.inOut" },
+        0
+      );
+
+      // Sync top nav + audio-reactive ambient glow on every timeline time update
+      tl.eventCallback("onUpdate", function () {
+        var t = tl.time();
+        if (t < 4.30) setNavStep(1);
+        else if (t < 9.20) setNavStep(2);
+        else if (t < 14.65) setNavStep(3);
+        else setNavStep(4);
+        applyAudioFrame(t);
+      });
+
+      // Ensure total timeline covers exact 20.0s duration
+      tl.to({}, { duration: 0.01 }, 19.99);
+
+      window.__timelines["main"] = tl;
+    })();
+  </script>
+</body>
+</html>
