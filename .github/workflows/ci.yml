@@ -26,8 +26,9 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-          python -m pip install -e .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install -r requirements.txt -e .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Code Quality - Ruff Lint
         run: |
@@ -40,7 +41,9 @@ jobs:
       - name: Static Type Checking - Mypy
         run: |
           python -m mypy esim_tool_manager
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m mypy tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Unit, Integration & Security Tests with Coverage
         run: |
@@ -49,4 +52,6 @@ jobs:
       - name: Security Vulnerability Scan - pip-audit
         run: |
           python -m pip install pip-audit==2.10.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip_audit -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
